@@ -674,12 +674,18 @@ main{max-width:1600px;padding-bottom:42px}.month-section{max-width:none;position
       renderTotal();
     }
     function renderTotal(){
-      let totalBudget=0n;
-      for(const name of allNames()){if(visible(name)){const budget=budgetFor(name);if(budget!==null)totalBudget+=BigInt(budget)}}
+      let remainingToRegister=0n;
+      for(const name of allNames()){
+        if(!visible(name))continue;
+        const budget=budgetFor(name);if(budget===null)continue;
+        const spent=(entries[name]||[]).reduce((sum,record)=>sum+BigInt(record.amount),0n);
+        const available=BigInt(budget)-spent;
+        if(available>0n)remainingToRegister+=available;
+      }
 let total=0n;
       for(const [name,records] of Object.entries(entries))if(visible(name))for(const record of records)total+=BigInt(record.amount);
       for(const name of allNames())if(visible(name)&&amounts[name])total+=BigInt(amounts[name]);$('total').textContent='$'+fmt(total.toString());renderCartola(total);
-      const remainingBudget=totalBudget-total;
+      const remainingBudget=remainingToRegister;
       $('budget-total').textContent=(remainingBudget<0n?'- $':'$')+fmt((remainingBudget<0n?-remainingBudget:remainingBudget).toString());
     }
     function weeksInMonth(year,month){
