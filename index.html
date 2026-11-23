@@ -156,6 +156,9 @@ main{max-width:1600px;padding-bottom:42px}.month-section{max-width:none;position
     .summary-heading,.categories-heading{padding:12px 16px;border-radius:17px;background:rgba(74,57,141,.12);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(12px)}
     .summary-heading h2,.categories-heading h2{color:#29264d}.summary-heading>span,.categories-heading>span{color:#625b87}.category-title{flex-basis:calc(100% - 40px)}
     @media(max-width:570px){.summary-heading,.categories-heading{padding:11px 12px;border-radius:15px}.category[data-open="true"] .category-title{flex-basis:calc(100% - 40px)}}
+    .expense-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}.expense-heading>.expense-name{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere}.expense-heading>.budget-box{grid-column:2;grid-row:1;margin:0;justify-self:end}
+    .item-editor-actions{grid-column:1 / -1;grid-row:2;display:flex;align-items:center;gap:4px;justify-content:flex-start}.item-editor-actions[hidden]{display:none!important}.item-editor-actions>button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:6px;border:0;border-radius:10px;background:rgba(255,255,255,.6);cursor:pointer}.item-editor-actions>.delete-item{color:#d54d6a}.item-editor-done{color:#15803d;font-size:25px;line-height:1}
+    .expense-heading:has(.budget-actions:not([hidden]))>.budget-box{grid-column:1 / -1;grid-row:2}.expense-heading:has(.budget-actions:not([hidden]))>.item-editor-actions{grid-row:3}
   </style>
 </head>
 <body>
@@ -468,12 +471,16 @@ main{max-width:1600px;padding-bottom:42px}.month-section{max-width:none;position
       const div=document.createElement('div');div.className='expense';
       const heading=document.createElement('div');heading.className='expense-heading';
       const label=document.createElement('button');label.type='button';label.className='expense-name';label.textContent=item;
-      const remove=document.createElement('button');remove.type='button';remove.className='delete-item';remove.textContent='×';remove.hidden=true;remove.setAttribute('aria-label',`Eliminar ${item} desde este mes`);
-      const agenda=document.createElement('button');agenda.type='button';agenda.className='item-agenda';agenda.hidden=true;agenda.setAttribute('aria-label',`Abrir subítems de ${item}`);agenda.setAttribute('aria-expanded','false');
+      const remove=document.createElement('button');remove.type='button';remove.className='delete-item';remove.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';remove.hidden=false;remove.setAttribute('aria-label',`Eliminar ${item} desde este mes`);
+      const agenda=document.createElement('button');agenda.type='button';agenda.className='item-agenda';agenda.hidden=false;agenda.setAttribute('aria-label',`Abrir subítems de ${item}`);agenda.setAttribute('aria-expanded','false');
       agenda.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M8 3v18M3 7h4M3 12h4M3 17h4M11 8h6M11 12h6M11 16h4"/></svg>';
+      const itemActions=document.createElement('div');itemActions.className='item-editor-actions';itemActions.hidden=true;
+      const done=document.createElement('button');done.type='button';done.className='item-editor-done';done.textContent='✓';done.setAttribute('aria-label',`Cerrar editor de ${item}`);
+      done.addEventListener('click',()=>{itemActions.hidden=true;partsPanel.hidden=true;agenda.setAttribute('aria-expanded','false');label.setAttribute('aria-expanded','false');if(editingBudget)closeBudget();label.focus()});
+      itemActions.append(remove,agenda,done);
       label.setAttribute('aria-expanded','false');
-      label.addEventListener('click',()=>{remove.hidden=!remove.hidden;agenda.hidden=remove.hidden;label.setAttribute('aria-expanded',String(!remove.hidden))});
-      remove.addEventListener('click',()=>removeItem(item));heading.append(label,remove,agenda);
+      label.addEventListener('click',()=>{itemActions.hidden=!itemActions.hidden;label.setAttribute('aria-expanded',String(!itemActions.hidden));if(itemActions.hidden){partsPanel.hidden=true;agenda.setAttribute('aria-expanded','false')}});
+      remove.addEventListener('click',()=>removeItem(item));heading.append(label,itemActions);
       const budgetBox=document.createElement('div');budgetBox.className='budget-box';
       const budgetInput=document.createElement('input');budgetInput.className='budget-input';budgetInput.type='text';budgetInput.inputMode='numeric';budgetInput.maxLength=24;budgetInput.placeholder='Presupuesto';budgetInput.setAttribute('aria-label',`Presupuesto de ${item}`);
       const budgetActions=document.createElement('div');budgetActions.className='budget-actions';budgetActions.hidden=true;
