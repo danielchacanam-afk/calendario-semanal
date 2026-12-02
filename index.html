@@ -159,6 +159,8 @@ main{max-width:1600px;padding-bottom:42px}.month-section{max-width:none;position
     .expense-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}.expense-heading>.expense-name{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere}.expense-heading>.budget-box{grid-column:2;grid-row:1;margin:0;justify-self:end}
     .item-editor-actions{grid-column:1 / -1;grid-row:2;display:flex;align-items:center;gap:4px;justify-content:flex-start}.item-editor-actions[hidden]{display:none!important}.item-editor-actions>button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:6px;border:0;border-radius:10px;background:rgba(255,255,255,.6);cursor:pointer}.item-editor-actions>.delete-item{color:#d54d6a}.item-editor-done{color:#15803d;font-size:25px;line-height:1}
     .expense-heading:has(.budget-actions:not([hidden]))>.budget-box{grid-column:1 / -1;grid-row:2}.expense-heading:has(.budget-actions:not([hidden]))>.item-editor-actions{grid-row:3}
+    .owed-section{margin:26px 0}.owed-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}.owed-card{padding:17px 14px;background:rgba(255,255,255,.97);border:1px solid #eeedf7;border-radius:22px;box-shadow:var(--shadow);min-width:0}.owed-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;min-height:44px}.owed-header h3{margin:0;flex:1;font-size:13px;color:#353357;line-height:1.4}.owed-add{border:0;border-radius:12px;min-width:36px;min-height:36px;background:#efedff;color:#685de3;font-size:24px;cursor:pointer}.owed-entry{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:6px;align-items:center;border-bottom:1px solid #f0eff7;padding:8px 0;font-size:12px}.owed-entry>span:first-child{overflow-wrap:anywhere}.owed-amount{font-variant-numeric:tabular-nums;text-align:right;color:#258267;font-weight:650;white-space:nowrap}.owed-remove{display:grid;place-items:center;background:none;border:0;min-height:38px;width:32px;cursor:pointer;color:#ca6a80}.owed-empty{font-size:12px;color:#9592aa;padding:8px 0}.owed-subtotal{margin-top:14px;padding-top:12px;border-top:1px solid #eeedf7;text-align:right;font-size:19px;font-weight:750;color:#258267;font-variant-numeric:tabular-nums}.owed-form{display:flex;flex-direction:column;gap:8px;margin-top:12px}.owed-form[hidden]{display:none}.owed-form label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#7c7895}.owed-form input{width:100%;min-width:0;border:1px solid #e5e2f4;background:#faf9ff;color:#353357;padding:9px;border-radius:9px;font-size:14px}.owed-controls{display:flex;gap:6px;flex-wrap:wrap}.owed-controls button{border:0;border-radius:8px;min-height:36px;padding:7px 9px;font-size:11px;background:#eeeaf9;color:#665899;cursor:pointer}.owed-controls button[type=submit]{color:white;background:#6b60df}.owed-error{font-size:12px;color:#b42424}.owed-error:empty{display:none}.owed-total{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;margin-top:14px;background:rgba(255,255,255,.7);border-radius:18px;color:#353357;font-size:14px}.owed-total output{font-size:23px;font-weight:750;color:#258267;font-variant-numeric:tabular-nums}
+    @media(max-width:1100px){.owed-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:760px){.owed-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:570px){.owed-grid{grid-template-columns:1fr;gap:11px}.owed-card{padding:14px 17px}.owed-header h3{font-size:14px}.owed-entry{font-size:13px;grid-template-columns:minmax(0,1fr) auto 40px}.owed-remove{min-height:44px;width:40px}.owed-form input{font-size:16px}.owed-add{min-width:44px;min-height:44px}.owed-subtotal{font-size:20px}}
   </style>
 </head>
 <body>
@@ -208,6 +210,11 @@ main{max-width:1600px;padding-bottom:42px}.month-section{max-width:none;position
       <h2 class="weeks-title" id="weeks-heading">Semanas del mes</h2>
       <div id="weeks" class="week-list"></div>
       <p class="footer-note">Semanas de lunes a domingo con más de tres días dentro del mes. Los gastos de días excluidos se suman a la primera o última semana visible.</p>
+    </section>
+    <section class="owed-section" aria-labelledby="owed-heading">
+      <div class="categories-heading"><h2 class="section-heading" id="owed-heading">Plata que me deben</h2><span>Por cobrar este mes</span></div>
+      <div id="owed-groups" class="owed-grid"></div>
+      <div class="owed-total"><strong>Total por cobrar</strong><output id="owed-total" aria-label="Total por cobrar">$0</output></div>
     </section>
     </div>
     <details id="cloud-options" class="cloud-panel" open>
@@ -742,7 +749,7 @@ let total=0n;
           description.setAttribute('aria-expanded','false');
           function select(){remove.hidden=!remove.hidden;description.setAttribute('aria-expanded',String(!remove.hidden))}
           description.addEventListener('click',select);amount.addEventListener('click',select);
-          remove.addEventListener('click',()=>{if(deleteRecord(record.item,record.recordIndex)){renderExpenses();renderWeeks()}});
+          remove.addEventListener('click',()=>{if(deleteRecord(record.item,record.recordIndex)){renderExpenses();renderWeeks();renderOwed()}});
           description.append(item,meta);row.append(description,amount,remove);detail.append(row);
         });card.append(detail);outer.append(card);
       });
@@ -775,6 +782,67 @@ let total=0n;
       }catch(error){$('cover-error').textContent=error.message||'No se pudo guardar la imagen.'}
       finally{$('cover-file').value=''}
     });
+    const OWED_GROUPS=['Pascual Baburizza','Brown Norte','Edificio Mori','Rodolfo Lenz','Alonso de Ercilla'];
+    const owedKey=()=>`calendario-semanal:por-cobrar:v1:${ym(viewYM().year,viewYM().month)}`;
+    function readOwed(){
+      const out={};
+      try{
+        const data=JSON.parse(window.calendarStorage.getItem(owedKey())||'{}');
+        if(data&&typeof data==='object'&&!Array.isArray(data))for(const group of OWED_GROUPS){
+          if(Array.isArray(data[group]))out[group]=data[group].filter(row=>row&&typeof row.id==='string'&&typeof row.name==='string'&&row.name.length>0&&row.name.length<=100&&typeof row.amount==='string'&&/^\d+$/.test(row.amount));
+        }
+      }catch{}
+      return out;
+    }
+    function renderOwed(){
+      const data=readOwed(),outer=$('owed-groups');outer.replaceChildren();let total=0n;
+      for(const group of OWED_GROUPS){
+        const card=document.createElement('section');card.className='owed-card';card.setAttribute('aria-label',group);
+        const header=document.createElement('div');header.className='owed-header';
+        const title=document.createElement('h3');title.textContent=group;
+        const plus=document.createElement('button');plus.type='button';plus.className='owed-add';plus.textContent='+';plus.setAttribute('aria-label',`Agregar ítem por cobrar en ${group}`);plus.setAttribute('aria-expanded','false');header.append(title,plus);
+        const list=document.createElement('div');list.className='owed-list';const rows=data[group]||[];
+        let subtotal=0n;
+        for(const row of rows){
+          subtotal+=BigInt(row.amount);
+          const entry=document.createElement('div');entry.className='owed-entry';
+          const name=document.createElement('span');name.textContent=row.name;
+          const amount=document.createElement('span');amount.className='owed-amount';amount.textContent='$'+fmt(row.amount);
+          const remove=document.createElement('button');remove.type='button';remove.className='owed-remove';remove.setAttribute('aria-label',`Eliminar cuenta por cobrar ${row.name} en ${group}`);
+          remove.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
+          remove.addEventListener('click',()=>{try{const latest=readOwed();latest[group]=(latest[group]||[]).filter(v=>v.id!==row.id);window.calendarStorage.setItem(owedKey(),JSON.stringify(latest));renderOwed()}catch{error.textContent='No se pudo eliminar. Revisa la sincronización.'}});
+          entry.append(name,amount,remove);list.append(entry);
+        }
+        if(!rows.length){const empty=document.createElement('p');empty.className='owed-empty';empty.textContent='Sin ítems por cobrar';list.append(empty)}
+        total+=subtotal;
+        const form=document.createElement('form');form.className='owed-form';form.hidden=true;
+        const nameLabel=document.createElement('label');nameLabel.textContent='Nombre';
+        const nameInput=document.createElement('input');nameInput.type='text';nameInput.maxLength=100;nameInput.required=true;nameInput.placeholder='Nombre del ítem';nameInput.setAttribute('aria-label',`Nombre del ítem por cobrar en ${group}`);nameLabel.append(nameInput);
+        const amountLabel=document.createElement('label');amountLabel.textContent='Monto';
+        const amountInput=document.createElement('input');amountInput.type='text';amountInput.inputMode='numeric';amountInput.enterKeyHint='done';amountInput.maxLength=24;amountInput.required=true;amountInput.placeholder='$0';amountInput.setAttribute('aria-label',`Monto por cobrar en ${group}`);amountLabel.append(amountInput);
+        amountInput.addEventListener('input',()=>{amountInput.value=fmt(clean(amountInput.value))});
+        const controls=document.createElement('div');controls.className='owed-controls';
+        const add=document.createElement('button');add.type='submit';add.textContent='Agregar';
+        const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancelar';cancel.addEventListener('click',()=>{form.hidden=true;plus.setAttribute('aria-expanded','false');nameInput.value='';amountInput.value='';error.textContent=''});
+        controls.append(add,cancel);form.append(nameLabel,amountLabel,controls);
+        const error=document.createElement('p');error.className='owed-error';error.setAttribute('role','alert');
+        plus.addEventListener('click',()=>{form.hidden=!form.hidden;plus.setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)nameInput.focus()});
+        form.addEventListener('submit',event=>{
+          event.preventDefault();error.textContent='';
+          const name=nameInput.value.trim().replace(/\s+/g,' '),amount=clean(amountInput.value);
+          if(!name||!amount||BigInt(amount)<=0n){error.textContent='Escribe un nombre y un monto mayor que cero.';return}
+          try{
+            const latest=readOwed(),items=latest[group]||[];
+            if(items.length>=200){error.textContent='Máximo 200 ítems por columna.';return}
+            latest[group]=[...items,{id:crypto.randomUUID(),name,amount}];
+            window.calendarStorage.setItem(owedKey(),JSON.stringify(latest));renderOwed();
+          }catch{error.textContent='No se pudo guardar. Revisa la sincronización.'}
+        });
+        const sum=document.createElement('div');sum.className='owed-subtotal';sum.textContent='$'+fmt(subtotal.toString());sum.setAttribute('aria-label',`Total por cobrar en ${group}`);
+        card.append(header,list,form,error,sum);outer.append(card);
+      }
+      $('owed-total').textContent='$'+fmt(total.toString());
+    }
     function renderHeader(){
       paintCover();
       const view=viewYM(),current=same(view,baseYM());
@@ -786,7 +854,7 @@ let total=0n;
       $('month-title').textContent=`${MONTHS[view.month]} ${view.year}`;
       $('today-button').hidden=current;
     }
-    function render(){if(transientEdit){const cancel=transientEdit;cancel()}editingCartola=false;$('cartola-form').hidden=true;$('cartola-display').hidden=false;$('cartola-error').textContent='';renderHeader();read();readEntries();renderExpenses();renderWeeks()}
+    function render(){if(transientEdit){const cancel=transientEdit;cancel()}editingCartola=false;$('cartola-form').hidden=true;$('cartola-display').hidden=false;$('cartola-error').textContent='';renderHeader();read();readEntries();renderExpenses();renderWeeks();renderOwed()}
     function go(delta){
       const target=shift(viewYM(),delta),base=baseYM();selected=same(target,base)?null:target;
       render();
@@ -832,7 +900,7 @@ let total=0n;
     window.addEventListener('pageshow',checkDate);
   };
   </script>
-<script type="module" src="./cloud-sync.js?v=20261103-portada-2"></script>
+<script type="module" src="./cloud-sync.js?v=20261202-por-cobrar-1"></script>
 </body>
 </html>
 
