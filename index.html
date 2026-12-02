@@ -311,17 +311,18 @@ main{max-width:1600px;padding-bottom:42px}.month-section{max-width:none;position
     function renderCartola(total){
       if(editingCartola)return;
       const original=readCartola(),button=$('cartola-display');
-      const receivable=totalOwed(),bank=$('bank-balance'),bankAmount=BigInt(original||'0')-total;
+      const receivable=totalOwed(),bank=$('bank-balance'),bankAmount=BigInt(original||'0')-total-receivable;
       bank.textContent=(bankAmount<0n?'- $':'$')+fmt((bankAmount<0n?-bankAmount:bankAmount).toString());
-      const bankBase=BigInt(original||'0'),bankRatio=bankBase>0n?Math.max(0,Math.min(100,Number(bankAmount*100n/bankBase))):0;
+      const bankBase=BigInt(original||'0')-receivable,bankRatio=bankBase>0n?Math.max(0,Math.min(100,Number(bankAmount*100n/bankBase))):0;
       bank.style.color=bankRatio>50?`hsl(${40+(bankRatio-50)*1.6}, 85%, 28%)`:`hsl(${bankRatio*.8}, 85%, 35%)`;
-      if(original===null&&receivable===0n){button.textContent='Anotar monto';button.style.color='#15803d';button.title='Anotar el monto original de este mes';bank.textContent='—';bank.style.color='#7c7895';return}
-      const available=BigInt(original||'0')+receivable;
+      if(original===null){button.textContent='Anotar monto';button.style.color='#15803d';button.title='Anotar el monto original de este mes';bank.textContent='—';bank.style.color='#7c7895';return}
+      const available=BigInt(original||'0');
       const remaining=available-total;
       button.textContent=(remaining<0n?'- $':'$')+fmt((remaining<0n?-remaining:remaining).toString());
       const ratio=available>0n?Math.max(0,Math.min(100,Number(remaining*100n/available))):0;
       button.style.color=ratio>50?`hsl(${40+(ratio-50)*1.6}, 85%, 28%)`:`hsl(${ratio*.8}, 85%, 35%)`;
-      button.title=`Monto original: $${fmt(original||'0')} · Por cobrar: $${fmt(receivable.toString())} · Gastos ingresados: $${fmt(total.toString())}`;
+      button.title=`Saldo base: $${fmt(original||'0')} − Gastos ingresados: $${fmt(total.toString())}`;
+      bank.title=`Saldo Contable: ${button.textContent} − Plata por cobrar: $${fmt(receivable.toString())}`;
     }
     function closeCartola(){editingCartola=false;$('cartola-form').hidden=true;$('cartola-display').hidden=false;$('cartola-error').textContent='';renderTotal()}
     const BUDGET_KEY='calendario-semanal:presupuestos:v1';
