@@ -212,7 +212,7 @@ main{max-width:1600px;padding-bottom:42px}.month-section{max-width:none;position
       <p class="footer-note">Semanas de lunes a domingo con más de tres días dentro del mes. Los gastos de días excluidos se suman a la primera o última semana visible.</p>
     </section>
     <section class="owed-section" aria-labelledby="owed-heading">
-      <div class="categories-heading"><h2 class="section-heading" id="owed-heading">Plata que me deben</h2><span>Por cobrar este mes</span></div>
+      <div class="categories-heading"><h2 class="section-heading" id="owed-heading">Plata que me deben</h2><span>Solo para este mes</span></div>
       <div id="owed-groups" class="owed-grid"></div>
       <div class="owed-total"><strong>Total por cobrar</strong><output id="owed-total" aria-label="Total por cobrar">$0</output></div>
     </section>
@@ -308,12 +308,14 @@ main{max-width:1600px;padding-bottom:42px}.month-section{max-width:none;position
     function renderCartola(total){
       if(editingCartola)return;
       const original=readCartola(),button=$('cartola-display');
-      if(original===null){button.textContent='Anotar monto';button.style.color='#15803d';button.title='Anotar el monto original de este mes';return}
-      const remaining=BigInt(original)-total;
+      const receivable=totalOwed();
+      if(original===null&&receivable===0n){button.textContent='Anotar monto';button.style.color='#15803d';button.title='Anotar el monto original de este mes';return}
+      const available=BigInt(original||'0')+receivable;
+      const remaining=available-total;
       button.textContent=(remaining<0n?'- $':'$')+fmt((remaining<0n?-remaining:remaining).toString());
-      const ratio=BigInt(original)>0n?Math.max(0,Math.min(100,Number(remaining*100n/BigInt(original)))):0;
+      const ratio=available>0n?Math.max(0,Math.min(100,Number(remaining*100n/available))):0;
       button.style.color=ratio>50?`hsl(${40+(ratio-50)*1.6}, 85%, 28%)`:`hsl(${ratio*.8}, 85%, 35%)`;
-      button.title=`Monto original: $${fmt(original)} · Gastos mensuales: $${fmt(total.toString())}`;
+      button.title=`Monto original: $${fmt(original||'0')} · Por cobrar: $${fmt(receivable.toString())} · Gastos ingresados: $${fmt(total.toString())}`;
     }
     function closeCartola(){editingCartola=false;$('cartola-form').hidden=true;$('cartola-display').hidden=false;$('cartola-error').textContent='';renderTotal()}
     const BUDGET_KEY='calendario-semanal:presupuestos:v1';
@@ -794,6 +796,7 @@ let total=0n;
       }catch{}
       return out;
     }
+    function totalOwed(){return Object.values(readOwed()).flat().reduce((sum,row)=>sum+BigInt(row.amount),0n)}
     function renderOwed(){
       const data=readOwed(),outer=$('owed-groups');outer.replaceChildren();let total=0n;
       for(const group of OWED_GROUPS){
@@ -841,7 +844,7 @@ let total=0n;
         const sum=document.createElement('div');sum.className='owed-subtotal';sum.textContent='$'+fmt(subtotal.toString());sum.setAttribute('aria-label',`Total por cobrar en ${group}`);
         card.append(header,list,form,error,sum);outer.append(card);
       }
-      $('owed-total').textContent='$'+fmt(total.toString());
+      $('owed-total').textContent='$'+fmt(total.toString());renderTotal();
     }
     function renderHeader(){
       paintCover();
